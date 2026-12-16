@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Malayalam → French Tutor</title>
+<style>
+:root{--bg:#f7f5f0;--card:#fff;--ink:#1d1d1f;--muted:#6b6b70;--accent:#0b5fff;--line:#e5e2da;--ok:#1a7f37;--bad:#c62828}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Malayalam",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{max-width:860px;margin:0 auto;padding:36px 20px 8px}
+h1{margin:0 0 6px;font-size:30px}
+header p{margin:0;color:var(--muted)}
+main{max-width:860px;margin:0 auto;padding:16px 20px 60px}
+.tabs{display:flex;gap:6px;margin:18px 0}
+.tabs button{border:1px solid var(--line);background:var(--card);padding:9px 16px;border-radius:999px;font-size:15px;cursor:pointer}
+.tabs button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.hidden{display:none}
+textarea{width:100%;min-height:90px;font-size:18px;padding:12px;border:1px solid var(--line);border-radius:10px;font-family:inherit;resize:vertical}
+.btn{background:var(--accent);color:#fff;border:0;padding:10px 18px;border-radius:10px;font-size:15px;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.chip{border:1px dashed var(--line);background:#fafaf7;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:15px}
+.out{margin-top:16px;display:grid;gap:10px}
+.out div{background:#fafaf7;border:1px solid var(--line);border-radius:10px;padding:12px}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.big{font-size:20px}
+.status{font-size:14px;color:var(--muted);margin-top:10px}
+progress{width:100%;height:8px}
+select{font-size:15px;padding:8px;border-radius:8px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.say{color:var(--muted);font-style:italic}
+.play{border:0;background:none;cursor:pointer;font-size:18px}
+.q{font-size:26px;margin:6px 0 16px}
+.choice{display:block;width:100%;text-align:left;margin:8px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fafaf7;font-size:16px;cursor:pointer}
+.choice.right{border-color:var(--ok);background:#e8f5ec}
+.choice.wrong{border-color:var(--bad);background:#fdecec}
+footer{max-width:860px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:14px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+<h1>🇮🇳 Malayalam → French 🇫🇷 Tutor</h1>
+<p>Helping Malayalam speakers get by in France: translate, listen and practise.</p>
+</header>
+<main>
+<div class="tabs">
+<button data-tab="translate" class="active">Translate</button>
+<button data-tab="phrasebook">Phrasebook</button>
+<button data-tab="practice">Practice</button>
+</div>
+
+<section id="translate" class="card">
+<textarea id="src" placeholder="ഉദാ: എനിക്ക് ഒരു കാപ്പി വേണം"></textarea>
+<div class="row">
+<button class="btn" id="go">Translate</button>
+<span class="chip">എനിക്ക് ഒരു കാപ്പി വേണം</span>
+<span class="chip">റെയിൽവേ സ്റ്റേഷൻ എവിടെയാണ്?</span>
+<span class="chip">എന്റെ പേര് നവമി</span>
+</div>
+<div class="status" id="status">The AI model (Meta NLLB-200) runs inside your browser. The first translation downloads it once, which can take a few minutes.</div>
+<progress id="bar" class="hidden" max="100" value="0"></progress>
+<div class="out hidden" id="out">
+<div><div class="label">French</div><div class="big" id="fr"></div><div class="row"><button class="btn ghost" id="speak">🔊 Listen</button></div></div>
+<div><div class="label">English</div><div class="big" id="en"></div></div>
+</div>
+</section>
+
+<section id="phrasebook" class="card hidden">
+<label>Situation <select id="sit"></select></label>
+<table><thead><tr><th></th><th>Malayalam</th><th>French</th><th>How to say it</th><th>English</th></tr></thead><tbody id="rows"></tbody></table>
+</section>
+
+<section id="practice" class="card hidden">
+<div class="label">What is this in French?</div>
+<div class="q" id="question"></div>
+<div id="choices"></div>
+<div class="row"><button class="btn" id="next">Next question</button><span id="score" class="status"></span></div>
+</section>
+</main>
+<footer>Made by <strong>Navami Vijayan</strong> · <a href="https://github.com/NavamiCodes/malayalam-french-tutor">Code on GitHub</a> · <a href="https://www.linkedin.com/in/navami-vijayan">LinkedIn</a></footer>
+
+<script type="module">
+const PHRASES = [
+{
+"situation": "Bakery",
+"malayalam": "ഒരു ബാഗെറ്റ് തരാമോ?",
+"english": "Can I have a baguette, please?",
+"french": "Une baguette, s'il vous plaît.",
+"how_to_say": "oon ba-GET, seel voo PLEH"
+},
+{
+"situation": "Bakery",
+"malayalam": "ഇതിന് എത്ര വിലയാണ്?",
+"english": "How much is this?",
+"french": "C'est combien ?",
+"how_to_say": "say kom-BYAN"
+},
+{
+"situation": "Bakery",
+"malayalam": "കാർഡ് കൊണ്ട് പണം അടയ്ക്കാമോ?",
+"english": "Can I pay by card?",
+"french": "Je peux payer par carte ?",
+"how_to_say": "zhuh puh pay-YAY par KART"
+},
+{
+"situation": "Bakery",
+"malayalam": "നന്ദി, നല്ല ദിവസം!",
+"english": "Thank you, have a nice day!",
+"french": "Merci, bonne journée !",
+"how_to_say": "mair-SEE, bun zhoor-NAY"
+},
+{
+"situation": "Metro",
+"malayalam": "മെട്രോ സ്റ്റേഷൻ എവിടെയാണ്?",
+"english": "Where is the metro station?",
+"french": "Où est la station de métro ?",
+"how_to_say": "oo ay la sta-SYON duh may-TRO"
+},
+{
+"situation": "Metro",
+"malayalam": "ഈ ട്രെയിൻ പാരീസിലേക്ക് പോകുമോ?",
+"english": "Does this train go to Paris?",
+"french": "Ce train va à Paris ?",
+"how_to_say": "suh TRAN va a pa-REE"
+},
+{
+"situation": "Metro",
+"malayalam": "എനിക്ക് ഒരു ടിക്കറ്റ് വേണം",
+"english": "I need a ticket.",
+"french": "J'ai besoin d'un ticket.",
+"how_to_say": "zhay buh-ZWAN dun tee-KAY"
+},
+{
+"situation": "Metro",
+"malayalam": "അടുത്ത സ്റ്റോപ്പ് ഏതാണ്?",
+"english": "What is the next stop?",
+"french": "Quel est le prochain arrêt ?",
+"how_to_say": "kel ay luh pro-SHAN a-REH"
+},
+{
+"situation": "Bank",
+"malayalam": "എനിക്ക് ഒരു ബാങ്ക് അക്കൗണ്ട് തുറക്കണം",
+"english": "I want to open a bank account.",
+"french": "Je voudrais ouvrir un compte bancaire.",
+"how_to_say": "zhuh voo-DRAY oo-VREER uhn KONT ban-KAIR"
+},
+{
+"situation": "Bank",
+"malayalam": "എന്റെ കാർഡ് പ്രവർത്തിക്കുന്നില്ല",
+"english": "My card is not working.",
+"french": "Ma carte ne marche pas.",
+"how_to_say": "ma KART nuh MARSH pa"
+},
+{
+"situation": "Bank",
+"malayalam": "എനിക്ക് ഒരു അപ്പോയിന്റ്മെന്റ് വേണം",
+"english": "I need an appointment.",
+"french": "J'ai besoin d'un rendez-vous.",
+"how_to_say": "zhay buh-ZWAN duhn ron-day-VOO"
+},
+{
+"situation": "Doctor",
+"malayalam": "എനിക്ക് പനിയുണ്ട്",
+"english": "I have a fever.",
+"french": "J'ai de la fièvre.",
+"how_to_say": "zhay duh la FYEV-ruh"
+},
+{
+"situation": "Doctor",
+"malayalam": "എനിക്ക് തലവേദനയുണ്ട്",
+"english": "I have a headache.",
+"french": "J'ai mal à la tête.",
+"how_to_say": "zhay MAL a la TET"
+},
+{
+"situation": "Doctor",
+"malayalam": "ഏറ്റവും അടുത്തുള്ള ഫാർമസി എവിടെയാണ്?",
+"english": "Where is the nearest pharmacy?",
+"french": "Où est la pharmacie la plus proche ?",
+"how_to_say": "oo ay la far-ma-SEE la ploo PROSH"
+},
+{
+"situation": "Café job",
+"malayalam": "നിങ്ങൾക്ക് എന്താണ് വേണ്ടത്?",
+"english": "What would you like?",
+"french": "Qu'est-ce que vous désirez ?",
+"how_to_say": "KES-kuh voo day-zee-RAY"
+},
+{
+"situation": "Café job",
+"malayalam": "ഇവിടെ കഴിക്കാനാണോ അതോ കൊണ്ടുപോകാനാണോ?",
+"english": "For here or to take away?",
+"french": "Sur place ou à emporter ?",
+"how_to_say": "soor PLASS oo a om-por-TAY"
+},
+{
+"situation": "Café job",
+"malayalam": "ഒരു നിമിഷം, ദയവായി",
+"english": "One moment, please.",
+"french": "Un instant, s'il vous plaît.",
+"how_to_say": "uhn an-STON, seel voo PLEH"
+},
+{
+"situation": "Café job",
+"malayalam": "ഞാൻ ഇവിടെ ജോലി അന്വേഷിക്കുകയാണ്",
+"english": "I am looking for a job here.",
+"french": "Je cherche un travail ici.",
+"how_to_say": "zhuh SHAIRSH uhn tra-VAI ee-SEE"
+},
+{
+"situation": "Everyday",
+"malayalam": "എനിക്ക് ഫ്രഞ്ച് കുറച്ച് മാത്രമേ അറിയൂ",
+"english": "I only speak a little French.",
+"french": "Je parle un peu français.",
+"how_to_say": "zhuh PARL uhn PUH fron-SAY"
+},
+{
+"situation": "Everyday",
+"malayalam": "പതുക്കെ പറയാമോ?",
+"english": "Can you speak slowly?",
+"french": "Vous pouvez parler lentement ?",
+"how_to_say": "voo poo-VAY par-LAY lont-MON"
+},
+{
+"situation": "Everyday",
+"malayalam": "എനിക്ക് മനസ്സിലായില്ല",
+"english": "I don't understand.",
+"french": "Je ne comprends pas.",
+"how_to_say": "zhuh nuh kom-PRON pa"
+},
+{
+"situation": "Everyday",
+"malayalam": "ക്ഷമിക്കണം",
+"english": "Excuse me / Sorry.",
+"french": "Excusez-moi.",
+"how_to_say": "ex-koo-ZAY mwa"
+}
+];
+
+const $ = id => document.getElementById(id);
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('hidden', s.id !== b.dataset.tab));
+});
+
+function speak(text) {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'fr-FR';
+  u.rate = 0.85;
+  const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith('fr'));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+let translator = null;
+async function getTranslator() {
+  if (translator) return translator;
+  const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');
+  $('bar').classList.remove('hidden');
+  const files = {};
+  translator = await pipeline('translation', 'Xenova/nllb-200-distilled-600M', {
+    dtype: 'q8',
+    progress_callback: p => {
+      if (p.status === 'progress' && p.total) {
+        files[p.file] = [p.loaded, p.total];
+        const vals = Object.values(files);
+        const done = vals.reduce((a, x) => a + x[0], 0), all = vals.reduce((a, x) => a + x[1], 0);
+        $('bar').value = Math.round(100 * done / all);
+        $('status').textContent = `Downloading the AI model… ${Math.round(done / 1e6)} MB of ${Math.round(all / 1e6)} MB`;
+      }
+    }
+  });
+  $('bar').classList.add('hidden');
+  return translator;
+}
+
+async function translate() {
+  const text = $('src').value.trim();
+  if (!text) return;
+  $('go').disabled = true;
+  try {
+    const t = await getTranslator();
+    $('status').textContent = 'Translating…';
+    const [fr] = await t(text, { src_lang: 'mal_Mlym', tgt_lang: 'fra_Latn' });
+    const [en] = await t(text, { src_lang: 'mal_Mlym', tgt_lang: 'eng_Latn' });
+    $('fr').textContent = fr.translation_text;
+    $('en').textContent = en.translation_text;
+    $('out').classList.remove('hidden');
+    $('status').textContent = 'Done. Model saved in your browser, next translations are fast.';
+  } catch (e) {
+    $('status').textContent = 'Something went wrong: ' + e.message;
+  }
+  $('go').disabled = false;
+}
+$('go').onclick = translate;
+$('speak').onclick = () => speak($('fr').textContent);
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => { $('src').value = c.textContent; translate(); });
+
+const sits = ['All', ...new Set(PHRASES.map(p => p.situation))];
+$('sit').innerHTML = sits.map(s => `<option>${s}</option>`).join('');
+function renderRows() {
+  const s = $('sit').value;
+  $('rows').innerHTML = PHRASES.filter(p => s === 'All' || p.situation === s).map((p, i) =>
+    `<tr><td><button class="play" data-fr="${p.french.replace(/"/g, '&quot;')}">🔊</button></td><td>${p.malayalam}</td><td>${p.french}</td><td class="say">${p.how_to_say}</td><td>${p.english}</td></tr>`).join('');
+  document.querySelectorAll('.play').forEach(b => b.onclick = () => speak(b.dataset.fr));
+}
+$('sit').onchange = renderRows;
+renderRows();
+
+let score = 0, asked = 0;
+function newQuestion() {
+  const right = PHRASES[Math.floor(Math.random() * PHRASES.length)];
+  const wrong = PHRASES.filter(p => p !== right).sort(() => Math.random() - .5).slice(0, 3);
+  const opts = [...wrong, right].sort(() => Math.random() - .5);
+  $('question').textContent = right.malayalam;
+  $('choices').innerHTML = '';
+  opts.forEach(o => {
+    const b = document.createElement('button');
+    b.className = 'choice';
+    b.textContent = o.french;
+    b.onclick = () => {
+      if ($('choices').dataset.done) return;
+      $('choices').dataset.done = 1;
+      asked++;
+      if (o === right) score++;
+      b.classList.add(o === right ? 'right' : 'wrong');
+      [...$('choices').children].find(x => x.textContent === right.french).classList.add('right');
+      $('score').textContent = `Score: ${score} / ${asked}`;
+      speak(right.french);
+    };
+    $('choices').appendChild(b);
+  });
+  delete $('choices').dataset.done;
+}
+$('next').onclick = newQuestion;
+newQuestion();
+</script>
+</body>
+</html>

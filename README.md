@@ -2,7 +2,7 @@
 
 An AI app that helps Malayalam speakers get by in France: translate a sentence from Malayalam into French and English, hear how the French sounds, and practise everyday phrases.
 
-**▶ Try it live:** _link coming soon (Hugging Face Spaces)_
+**▶ Try it live:** https://navamicodes.github.io/malayalam-french-tutor/
 
 ## Why I built this
 
@@ -14,27 +14,30 @@ I'm from Kerala and moved to France for my Master's in Data Science & AI. Most t
 |---|---|
 | **Translate** | Type in Malayalam → get French + English, with French audio |
 | **Phrasebook** | 22 everyday phrases in 6 situations, with an easy "how to say it" guide. Click a row to hear it |
-| **Practice** | Quick quiz: see a Malayalam phrase, pick the right French one, keep score |
+| **Practice** | Quick quiz: see a Malayalam phrase, pick the right French one, hear it, keep score |
 
 ## How it works
 
-- **Translation:** Meta's [NLLB-200](https://huggingface.co/facebook/nllb-200-distilled-600M) model (No Language Left Behind), which supports Malayalam (`mal_Mlym`), loaded with Hugging Face Transformers
-- **Speech:** French audio generated with gTTS
-- **Interface:** Gradio web app, hosted on Hugging Face Spaces
+The live app is a single web page (`index.html`): the AI runs **inside the visitor's browser**, so there is no server and hosting is free on GitHub Pages.
+
+- **Translation:** Meta's [NLLB-200](https://huggingface.co/facebook/nllb-200-distilled-600M) model (No Language Left Behind), which supports Malayalam (`mal_Mlym`), run in the browser with [Transformers.js](https://huggingface.co/docs/transformers.js)
+- **Speech:** French audio from the browser's built-in speech engine (Web Speech API)
 - **Data:** a hand-written phrasebook (`phrases.csv`), checked by a native Malayalam speaker
 
 ```
-Malayalam text ──► NLLB-200 ──► French + English ──► gTTS ──► French audio
+Malayalam text ──► NLLB-200 (in the browser) ──► French + English ──► French audio
 ```
 
-## Run it on your computer
+The first translation downloads the model once (a few hundred MB), then it is cached and fast.
+
+## Python version
+
+`app.py` is the same app written in Python with Hugging Face Transformers, Gradio and gTTS. To run it on your computer:
 
 ```bash
 pip install -r requirements.txt
 python app.py
 ```
-
-Then open the link shown in the terminal. The first translation takes a minute while the model downloads.
 
 ## Ideas for next versions
 
